@@ -77,7 +77,8 @@ export function validEntry(value: unknown): value is Entry {
     !!e.name.trim() &&
     (['customer', 'void'].includes(e.kind) ? e.currency === '' : currencies.includes(e.currency)) &&
     (['payment', 'void'].includes(e.kind) ? !!e.ref : !e.ref) &&
-    (!e.replaces || ['payment', 'invoice', 'expense', 'revenue'].includes(e.kind)) &&
+    (!e.replaces || ['customer', 'payment', 'invoice', 'expense', 'revenue'].includes(e.kind)) &&
+    (e.kind !== 'customer' || (!e.customer && e.amount === 0)) &&
     kinds.includes(e.kind) &&
     validDate(e.date) &&
     Array.isArray(e.items) &&
@@ -103,7 +104,8 @@ export function validLink(e: Entry, seen: ReadonlyMap<string, Entry>) {
   const target = seen.get(e.ref)
   const previous = seen.get(e.replaces)
   if (e.replaces && (previous?.kind !== e.kind || previous.ref !== e.ref)) return false
-  if (e.customer && seen.get(e.customer)?.kind !== 'customer') return false
+  const customer = seen.get(e.customer)
+  if (e.customer && (customer?.kind !== 'customer' || customer.replaces)) return false
   if (e.kind === 'payment')
     return (
       target?.kind === 'invoice' &&

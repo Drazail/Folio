@@ -1,48 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { JSDOM } from 'jsdom'
-import { act, createElement } from 'react'
-import { createServer } from 'vite'
+import { act } from 'react'
+import { mountApp } from './mount-app.mjs'
 
 test('live language and time zone changes survive activity tracking and a reload', async (test) => {
-  const server = await createServer({
-    server: { middlewareMode: true, hmr: false, watch: null },
-    optimizeDeps: { noDiscovery: true },
-    appType: 'custom',
-  })
-  test.after(() => server.close())
-  const { window } = new JSDOM('<div id="root"></div>', { url: 'https://folio.example/' })
-  const { document, localStorage } = window
-  Object.assign(globalThis, { window, document, localStorage, IS_REACT_ACT_ENVIRONMENT: true })
-  const { createRoot } = await import('react-dom/client')
-  const { App } = await server.ssrLoadModule('/src/App.tsx')
-  const { StoreContext } = await server.ssrLoadModule('/src/app/hooks.ts')
-  const { browserRuntime } = await server.ssrLoadModule('/src/app/runtime.ts')
-  const { attachBrowser } = await server.ssrLoadModule('/src/app/lifecycle.ts')
-  const { restoreFolio } = await server.ssrLoadModule('/src/app/store.ts')
-  let clock = Date.parse('2026-12-23T11:30:00Z')
-  const io = { ...browserRuntime(), now: () => clock }
-  io.remember({ language: 'en', zone: 'UTC' })
-  const store = await restoreFolio(io)
-  const detach = attachBrowser(store)
-  const root = createRoot(document.querySelector('#root'))
-  test.after(async () => {
-    detach()
-    await act(() => root.unmount())
-    window.close()
-  })
-  await act(() =>
-    root.render(createElement(StoreContext.Provider, { value: store }, createElement(App))),
-  )
-  const click = async (selector, lazyModule) => {
-    await act(async () => {
-      document.querySelector(selector).click()
-      if (lazyModule) await server.ssrLoadModule(lazyModule)
-    })
-  }
+  const { window, document, io, restoreFolio, click, advance } = await mountApp(test)
   const select = async (index, value) => {
     const field = document.querySelectorAll('[role="dialog"] select')[index]
-    clock += 100
+    advance(100)
     field.value = value
     // A browser can run React's pending updates between input and change.
     for (const type of ['input', 'change']) {

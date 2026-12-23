@@ -53,6 +53,8 @@ Folio uses cash-basis reporting. It does not calculate taxes, manage inventory, 
 
 ## Correct a mistake
 
+To update a customer's name, contact details or address, open **Customers**, select the customer and choose **Edit customer**. Choose **Save changes**. Existing invoices show the updated details the next time you open or print them. Payments and balances stay linked to the same customer. Previously exported PDFs stay unchanged.
+
 Open a transaction or unpaid invoice and choose **Edit**. Correct the details and select **Save changes**. Switching the currency keeps the number you typed. For example, changing USD 50 to EUR records EUR 50. The old version remains in storage and leaves the totals.
 
 To change a payment amount, open the payment and choose **Edit**. To change an invoice's currency, first void any recorded payments, edit the invoice, then re-enter the correct payments. Check the actual amounts received before doing so.

@@ -11,6 +11,8 @@ Folio is a static React application. [main.tsx](../src/main.tsx) creates one Zus
 3. The [store](../src/app/store.ts) coordinates commands. A save reads fresh data, checks the change and appends a new event. Only the current request can update the session. Locking clears records, credentials, pending retries, dialogs and filters.
 4. React derives the visible ledger and reports from the current events and preferences. A revision points to the event it replaces. A payment points to a specific invoice. Only a single currency can enter a financial sum.
 
+Invoices, payments and sales refer to the original customer ID. The ledger projects the latest accepted name and contact details onto that ID. Customer edits target the latest revision ID so concurrent changes cannot silently overwrite one another.
+
 ## Boundaries
 
 - [Browser runtime](../src/app/runtime.ts) supplies the clock, provider calls and local storage. Only display settings, lock duration and practice records persist in the browser.

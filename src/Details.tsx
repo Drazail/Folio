@@ -24,12 +24,13 @@ export function Details({
   const inv = l.invoices.find((i) => i.id === id)
   const e = inv || l.transactions.find((t) => t.id === id)
   if (action === 'profile') {
-    const c = l.customer(id)
+    const c = l.customerVersion(id)
+    if (!c) return <p>{t('unavailable')}</p>
     const invoices = l.invoices.filter((i) => i.customer === id)
     return (
       <>
-        <h2>{c?.name}</h2>
-        <p className="notes">{c?.notes}</p>
+        <h2>{c.name}</h2>
+        <p className="notes">{c.notes}</p>
         {customerTotals(l, id).map((r) => (
           <p key={r.currency}>
             <b>{r.currency}</b> · {t('Received')} {formatter(r.currency, ui)(r.received)} ·{' '}
@@ -42,9 +43,14 @@ export function Details({
             <ArrowRight size={16} />
           </button>
         ))}
-        <button className="btn main" onClick={() => open('invoice', id)}>
-          {t('New invoice')}
-        </button>
+        <div className="actions">
+          <button className="btn" onClick={() => open('customer', id, c.id)}>
+            {t('Edit customer')}
+          </button>
+          <button className="btn main" onClick={() => open('invoice', id)}>
+            {t('New invoice')}
+          </button>
+        </div>
       </>
     )
   }

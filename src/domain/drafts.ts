@@ -19,13 +19,14 @@ export type Draft = {
 }
 export function buildEntry(d: Draft, ui: Locale) {
   const { kind, id, date, notes, replaces } = d
+  if (kind === 'customer')
+    return entry(kind, d.name.trim(), { id, date, notes, replaces, currency: '' })
   const invoice = kind === 'payment' ? d.invoice : undefined
   if (kind === 'payment' && !invoice) throw issue('paymentError')
   if ((kind === 'revenue' || kind === 'expense') && !d.category.trim()) throw issue('categoryError')
-  const currency = kind === 'customer' ? '' : (invoice?.currency ?? d.currency)
+  const currency = invoice?.currency ?? d.currency
   const items = kind === 'invoice' ? invoiceItems(d.lines, currency, ui) : []
-  const amount =
-    kind === 'invoice' ? total(items) : kind === 'customer' ? 0 : parseAmount(d.amount, currency, ui)
+  const amount = kind === 'invoice' ? total(items) : parseAmount(d.amount, currency, ui)
   return entry(kind, invoice?.name ?? d.name.trim(), {
     id,
     date,

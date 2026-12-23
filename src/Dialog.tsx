@@ -69,8 +69,9 @@ function Content({ modal, l }: { modal: Dialog; l?: Ledger }) {
       />
     )
   if (action in labels) {
-    const original = edit ? [...l.invoices, ...l.transactions].find((e) => e.id === edit) : undefined
-    if (edit && !original) return <p>{t('editError')}</p>
+    const original = edit ? l.editTarget(edit) : undefined
+    if (edit && original?.kind !== action)
+      return <p>{t(action === 'customer' ? 'versionConflict' : 'editError')}</p>
     return (
       <Editor
         key={edit || action}
@@ -132,7 +133,7 @@ export function DialogHost({ l }: { l?: Ledger }) {
 
   if (!modal) return null
   const { action } = modal
-  const title = t(modal.edit ? 'Edit' : titles[action])
+  const title = t(modal.edit ? (action === 'customer' ? 'Edit customer' : 'Edit') : titles[action])
   return (
     <div
       className="overlay"

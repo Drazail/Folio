@@ -6,7 +6,7 @@ import { createServer } from 'vite'
 
 test('the rendered tables, invoice and preferences use the selected language', async () => {
   const server = await createServer({
-    server: { middlewareMode: true, hmr: false, watch: null },
+    server: { middlewareMode: true, hmr: false, ws: false, watch: null },
     optimizeDeps: { noDiscovery: true },
     appType: 'custom',
   })
@@ -60,6 +60,8 @@ test('the rendered tables, invoice and preferences use the selected language', a
         const table = render(createElement(Records, { page, l, data }))
         assert.ok(table.includes('>' + t(heading) + '</th>'), language + ' ' + page)
       }
+      const profile = render(createElement(Details, { l, action: 'profile', id: l.customers[0].id }))
+      assert.ok(profile.includes(t('Edit customer')), language)
       const invoice = render(createElement(Details, { l, action: 'view', id: l.invoices[0].id }))
       assert.ok(invoice.includes(t('Bill to')), language)
       assert.ok(invoice.includes(t('Balance due')), language)

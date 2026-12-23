@@ -70,6 +70,69 @@ test('mixed workspaces keep cash, P&L, invoices and customer balances in separat
   assert.equal(ui.percent(0.25), '25%')
   assert.equal(ui.categoryCode('Custom'), 'Custom')
 })
+test('customer revisions keep one identity across both storage formats and all currencies', () => {
+  const first = revise(client, { name: 'Studio Lee', notes: 'hello@example.com' })
+  const second = revise(first, { notes: 'New address' })
+  checkWrite(full, first)
+  checkWrite([...full, first], second)
+  const events = [...full, first, second]
+  const before = books(full)
+  for (const restored of [
+    decode([header, ...events.map(row)]),
+    decodeBook(JSON.parse(JSON.stringify({ version: 2, entries: events }))),
+  ]) {
+    const l = books(restored)
+    assert.equal(l.customers.length, 1)
+    assert.equal(l.customers[0].id, customer)
+    assert.equal(l.customer(customer).name, 'Studio Lee')
+    assert.equal(l.customer(customer).notes, 'New address')
+    assert.equal(l.customerVersion(customer).id, second.id)
+    assert.equal(l.editTarget(first.id), undefined)
+    assert.deepEqual(l.invoices, before.invoices)
+    assert.deepEqual(l.transactions, before.transactions)
+    assert.deepEqual(customerTotals(l, customer), customerTotals(before, customer))
+    checkWrite(restored, { ...payment, id: 'balance', amount: 7500 })
+    checkWrite(restored, { ...bill, id: 'new', name: 'INV-102' })
+  }
+  assert.equal(client.name, 'Lee')
+  assert.equal(first.notes, 'hello@example.com')
+})
+
+test('only the first concurrent customer change and its descendants apply', () => {
+  const first = revise(client, { name: 'First' })
+  const racing = revise(client, { name: 'Second' })
+  const orphan = revise(racing, { name: 'Wrong branch' })
+  const next = revise(first, { name: 'Latest' })
+  const saved = [...full, first]
+  assert.throws(() => checkWrite(saved, racing), { code: 'versionConflict' })
+  const events = [...saved, racing, orphan]
+  checkWrite(events, next)
+  const l = books([...events, next])
+  assert.deepEqual(l.collisions, [racing, orphan])
+  assert.deepEqual(l.customers.map((c) => c.name), ['Latest'])
+  assert.equal(l.customer(customer).name, 'Latest')
+  assert.throws(() => checkWrite([...saved, racing], orphan), { code: 'versionConflict' })
+})
+
+test('rejects broken customer links, financial fields, voids and blank names', () => {
+  const edit = revise(client, { name: 'Updated' })
+  const events = [...full, edit]
+  for (const bad of [
+    revise(edit, { name: '   ' }),
+    revise(edit, { amount: 123 }),
+    revise(edit, { customer }),
+    entry('customer', 'Missing', { replaces: 'missing' }),
+    entry('customer', 'Wrong type', { replaces: bill.id }),
+    entry('void', 'Invalid', { ref: edit.id }),
+    entry('void', 'Invalid', { ref: customer }),
+    { ...usd, id: 'bad', customer: edit.id },
+  ]) {
+    assert.throws(() => checkWrite(events, bad))
+    assert.throws(() => decodeBook({ version: 2, entries: [...events, bad] }))
+    assert.throws(() => decode([header, ...events.map(row), row(bad)]))
+  }
+})
+
 test('currency search handles recent codes, translated names, symbols and integer tomans', () => {
   const fa = localize('fa')
   assert.deepEqual(currencyOrder(['IRT', 'EUR', 'EUR'], '', ui).slice(0, 2), ['IRT', 'EUR'])

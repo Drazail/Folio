@@ -11,7 +11,22 @@ function resolve(events: Entry[]) {
   const hidden = new Set<string>()
   const accepted: Entry[] = []
   const collisions: Entry[] = []
+  // Financial records always reference the first customer ID. Only the latest
+  // accepted version can be replaced, including when two Sheet appends race.
+  const idByRevision = new Map<string, string>()
+  const customerVersions = new Map<string, Entry>()
   for (const e of events) {
+    if (e.kind === 'customer') {
+      const id = e.replaces ? idByRevision.get(e.replaces) : e.id
+      if (!id) {
+        collisions.push(e)
+        continue
+      }
+      idByRevision.delete(e.replaces)
+      idByRevision.set(e.id, id)
+      customerVersions.set(id, e)
+      continue
+    }
     const target = e.kind === 'void' ? e.ref : e.replaces
     if (target && hidden.has(target)) {
       collisions.push(e)
@@ -30,11 +45,13 @@ function resolve(events: Entry[]) {
     active: accepted.filter((e) => !hidden.has(e.id) || conflicts.has(e.id)),
     conflicts,
     collisions,
+    customerVersions,
+    idByRevision,
   }
 }
 export function ledger(events: Entry[], today: string, ui: Locale) {
   const business = events[0]
-  const { active, conflicts, collisions } = resolve(events)
+  const { active, conflicts, collisions, customerVersions, idByRevision } = resolve(events)
   const recent = [
     ...new Set(
       active
@@ -45,9 +62,9 @@ export function ledger(events: Entry[], today: string, ui: Locale) {
     ),
   ]
   active.reverse().sort((a, b) => b.date.localeCompare(a.date))
-  const customers = active
-    .filter((e) => e.kind === 'customer')
-    .sort((a, b) => a.name.localeCompare(b.name, ui.locale))
+  const customers = Array.from(customerVersions, ([id, e]) =>
+    e.id === id ? e : { ...e, id, replaces: '' },
+  ).sort((a, b) => a.name.localeCompare(b.name, ui.locale))
   const transactions = active.filter((e) => ['expense', 'revenue', 'payment'].includes(e.kind))
   const invoices = active
     .filter((e) => e.kind === 'invoice')
@@ -70,13 +87,32 @@ export function ledger(events: Entry[], today: string, ui: Locale) {
     })
 
   const customer = (id: string) => customers.find((c) => c.id === id)
+  const customerVersion = (id: string) => customerVersions.get(id)
+  const editTarget = (id: string) =>
+    customerVersion(idByRevision.get(id) ?? '') ??
+    invoices.find((e) => e.id === id) ??
+    transactions.find((e) => e.id === id)
   const codes = [...new Set([business.currency, ...recent])]
-  return { business, customers, customer, transactions, invoices, codes, recent, collisions }
+  return {
+    business,
+    customers,
+    customer,
+    customerVersion,
+    editTarget,
+    transactions,
+    invoices,
+    codes,
+    recent,
+    collisions,
+  }
 }
 export type Ledger = ReturnType<typeof ledger>
 // A superseded invoice can still appear for payment reconciliation, but is never a second receivable.
 function outstandingBalance(invoices: Ledger['invoices']) {
-  return invoices.reduce((sum, i) => (i.status === 'Review' ? sum : sum + Math.max(i.balance, 0)), 0)
+  return invoices.reduce(
+    (sum, i) => (i.status === 'Review' ? sum : sum + Math.max(i.balance, 0)),
+    0,
+  )
 }
 export function currencyView(l: Ledger, currency: string, ui: Locale) {
   const invoices = l.invoices.filter((i) => i.currency === currency)
@@ -106,9 +142,12 @@ export function checkWrite(events: Entry[], e: Entry, today: string, ui: Locale)
   const seen = new Map(events.map((item) => [item.id, item]))
   if (seen.has(e.id)) throw issue('conflict')
   if (e.date > today) throw issue('futureError')
-  const targets = [...l.transactions, ...l.invoices]
-  const old = targets.find((a) => a.id === e.replaces)
-  if (e.replaces && (!old || old.kind !== e.kind || old.ref !== e.ref || ('paid' in old && old.paid)))
+  const old = e.replaces ? l.editTarget(e.replaces) : undefined
+  if (e.kind === 'customer' && e.replaces && !old) throw issue('versionConflict')
+  if (
+    e.replaces &&
+    (!old || old.kind !== e.kind || old.ref !== e.ref || ('paid' in old && old.paid))
+  )
     throw issue('editError')
   const invoice = l.invoices.find((i) => i.id === e.ref)
   if (
@@ -121,7 +160,10 @@ export function checkWrite(events: Entry[], e: Entry, today: string, ui: Locale)
       e.date < invoice.date)
   )
     throw issue('paymentError')
-  if (e.kind === 'void' && (invoice?.paid || !targets.some((t) => t.id === e.ref)))
+  if (
+    e.kind === 'void' &&
+    (invoice?.paid || (!invoice && !l.transactions.some((t) => t.id === e.ref)))
+  )
     throw issue('voidError')
   if (
     e.kind === 'invoice' &&
