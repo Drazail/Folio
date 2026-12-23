@@ -3,7 +3,9 @@
 [![CI](https://github.com/Drazail/Folio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Drazail/Folio/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache_2.0-blue.svg)](LICENSE)
 
-Issue invoices, record payments and see what customers still owe from your phone or computer. Track expenses alongside sales and [check your profit or loss](docs/recipes.md#read-the-profit-and-loss-report) for the month. Two people can work on the same books by sharing a Google Sheet or a private GitHub repository.
+Folio is a free, open-source bookkeeping app for your phone or computer. Create shared workspaces with friends and colleagues. Folio saves your books in the cloud using a Google Sheet or a private GitHub repository you control. There's no server to set up or maintain.
+
+Issue invoices, record payments and see what customers still owe. Track expenses alongside sales and [check your profit or loss](docs/recipes.md#read-the-profit-and-loss-report) for the month.
 
 [Quick start for non-programmers](#quick-start-for-non-programmers) · [Shared workspaces](docs/workspaces.md) · [Installation](#installation) · [Documentation](#documentation)
 
