@@ -11,7 +11,7 @@ test('the rendered tables, invoice and preferences use the selected language', a
     appType: 'custom',
   })
   try {
-    const { localize, languages } = await server.ssrLoadModule('/src/domain/locale.ts')
+    const { localize, languages } = await server.ssrLoadModule('/src/ledger.ts')
     const { demo, localizeDemo } = await server.ssrLoadModule('/src/demo.ts')
     const { ledger, periodRange } = await server.ssrLoadModule('/src/ledger.ts')
     const { Records } = await server.ssrLoadModule('/src/Records.tsx')
@@ -28,17 +28,26 @@ test('the rendered tables, invoice and preferences use the selected language', a
       const prefs = { language, zone: 'Asia/Tehran' }
       const ui = localize(language),
         { t } = ui
-      const store = createFolio({ settings: () => ({ prefs, idle: 15 }), now: () => Date.parse(today) })
+      const store = createFolio(
+        { settings: () => ({ prefs, idle: 15 }), now: () => Date.parse(today) },
+        ui,
+      )
       const render = (child) =>
         renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, child))
       const l = ledger(localizeDemo(events, t), today, ui)
       const welcome = render(createElement(App))
       assert.ok(welcome.includes(t('Welcome')) && !welcome.includes('North Studio'))
-      const euro = { ...l.transactions.find((e) => e.kind === 'revenue'), currency: 'EUR', id: 'euro' }
+      const euro = {
+        ...l.transactions.find((e) => e.kind === 'revenue'),
+        currency: 'EUR',
+        id: 'euro',
+      }
       const multi = ledger([...events, euro], today, ui)
       const overview = render(createElement(Dashboard, { l: multi }))
       assert.ok(overview.includes(t('All currencies')) && overview.includes('EUR'))
-      const edit = render(createElement(Editor, { l: multi, id: '', kind: 'revenue', original: euro }))
+      const edit = render(
+        createElement(Editor, { l: multi, id: '', kind: 'revenue', original: euro }),
+      )
       assert.ok(edit.includes('aria-label="' + t('Amount') + ' (EUR)"'))
       assert.ok(edit.includes(t('Save changes')))
       const data = periodRange('All time', l.transactions, today, ui)

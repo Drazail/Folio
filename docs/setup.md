@@ -38,6 +38,14 @@ npm run preview
 
 The tests simulate GitHub and Google Sheets requests. The build checks TypeScript and writes static files to `dist/`. Serve that directory on an HTTPS static host. The relative asset paths support hosting under a repository path.
 
+### Compact GitHub Pages build
+
+Run `npm run build:pages` with Node 24. Publish the contents of `dist-pages/site/` under a path such as `/folio/`. Preview with `npm run preview -- --outDir dist-pages/site`. The build uses system fonts, minifies JavaScript and CSS, and includes license notices. The dashboard, dialogs and extra language files load when needed.
+
+The Pages build ignores local `.env` files. GitHub storage and the demo work without configuration. To enable Google Sheets, supply the three public Google settings below in the build environment.
+
+GitHub Pages handles gzip. For hosts that support precompressed assets, `dist-pages/precompressed/` contains matching `.gz` and `.br` files. CI limits the English welcome screen to 100 kB gzip and all HTML, JavaScript and CSS combined to 150 kB gzip. These are local compression estimates. Transfer sizes vary by host.
+
 ## Connect GitHub storage
 
 GitHub storage works without deployment credentials. Each editor [creates a fine-grained personal access token](workspaces.md#create-a-github-token) for the private data repository and enters it in Folio when connecting. Keep tokens out of `.env`, hosting settings and the public app repository.
@@ -64,7 +72,7 @@ If sign-in fails, check that the origin matches the browser's address, including
 
 ## Add a translation
 
-Copy [en.json](../src/locales/en.json) to a new language file in `src/locales`. Translate the values and keep the keys and placeholders such as `{amount}` intact. Import the file in [locale.ts](../src/domain/locale.ts) and register it in `languages` and `translations`. Use the language's own name and a regional locale code. For a right-to-left language, also update the direction check in [lifecycle.ts](../src/app/lifecycle.ts).
+Copy [en.json](../src/locales/en.json) to a new language file in `src/locales`. Translate the values and keep the keys and placeholders such as `{amount}` intact. Register the language in [languages](../src/domain/locale.ts) and import its dictionary into [translations](../src/ledger.ts). Use the language's own name and a regional locale code. For a right-to-left language, also update the direction check in [lifecycle.ts](../src/app/lifecycle.ts).
 
 Run `npm test` to check for missing messages and placeholders, then `npm run build`. Try the demo on a phone and a computer and check the print preview of an invoice.
 

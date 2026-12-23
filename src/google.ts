@@ -1,10 +1,8 @@
 import { issue } from './domain/locale.ts'
 
-const {
-  VITE_GOOGLE_CLIENT_ID: clientId,
-  VITE_GOOGLE_APP_ID: project,
-  VITE_GOOGLE_PICKER_KEY: key,
-} = import.meta.env ?? {}
+const clientId = import.meta.env?.VITE_GOOGLE_CLIENT_ID
+const project = import.meta.env?.VITE_GOOGLE_APP_ID
+const key = import.meta.env?.VITE_GOOGLE_PICKER_KEY
 export const configured = Boolean(clientId && project && key)
 
 type Loader = {

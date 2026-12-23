@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createFolio } from '../src/app/store.ts'
+import { createFolio, restoreFolio } from '../src/app/store.ts'
+import { localize } from '../src/ledger.ts'
 import { entry, today, ui } from './fixtures.mjs'
 import { issue } from '../src/domain/locale.ts'
 import { expired, lostAccess, timeout } from '../src/domain/session.ts'
@@ -16,6 +17,7 @@ function harness(overrides = {}) {
   const local = []
   const io = {
     settings: () => ({ prefs, idle: 15 }),
+    loadLocale: async (language) => localize(language),
     now: () => now,
     remember: (p) => local.push(p),
     setIdle: (n) => local.push(n),
@@ -26,10 +28,14 @@ function harness(overrides = {}) {
     readBook: async () => events,
     loadDemo: () => [entry('business', 'Practice')],
     saveDemo: (rows) => local.push(rows),
-    saveEntry: async (c, draft) => ({ events: [business, draft], entry: draft, alreadySaved: false }),
+    saveEntry: async (c, draft) => ({
+      events: [business, draft],
+      entry: draft,
+      alreadySaved: false,
+    }),
     ...overrides,
   }
-  const store = createFolio(io)
+  const store = createFolio(io, ui)
   return {
     get: store.getState,
     local,
@@ -149,9 +155,9 @@ test('refresh distinguishes network outages from revoked access and avoids backg
 })
 test('local practice, preferences and the cloud use distinct persistence paths', async () => {
   const a = harness()
-  a.get().change({ language: 'fa', zone: 'Asia/Tehran' })
+  await a.get().change({ language: 'fa', zone: 'Asia/Tehran' })
   assert.equal(a.get().today, '2026-12-24')
-  a.get().change()
+  await a.get().change()
   a.get().practice(true)
   const customer = entry('customer', 'Mary')
   await a.get().save(customer)
@@ -163,7 +169,9 @@ test('local practice, preferences and the cloud use distinct persistence paths',
   })
   await a.get().save(bill)
   assert.equal(a.get().modal.id, bill.id)
-  await a.get().save(entry('payment', bill.name, { amount: 100, customer: customer.id, ref: bill.id }))
+  await a
+    .get()
+    .save(entry('payment', bill.name, { amount: 100, customer: customer.id, ref: bill.id }))
   assert.equal(a.get().modal.action, 'view')
   a.get().close()
   await a.get().save(entry('void', 'Bad', { ref: bill.id }))
@@ -183,6 +191,38 @@ test('local practice, preferences and the cloud use distinct persistence paths',
   a.get().practice()
   assert.equal(a.get().events[0].name, 'Practice')
 })
+test('a slow translation cannot undo a newer choice or its time zone', async () => {
+  const slow = Promise.withResolvers()
+  const a = harness({ loadLocale: (lang) => (lang === 'fa' ? slow.promise : localize(lang)) })
+  const first = a.get().change({ language: 'fa', zone: 'Asia/Tehran' })
+  assert.equal(a.get().prefs.language, 'fa')
+  const last = { language: 'es', zone: 'Europe/Madrid' }
+  await a.get().change(last)
+  slow.resolve(localize('fa'))
+  await first
+  assert.deepEqual(a.local, [last])
+  assert.equal(a.get().ui.locale, 'es-ES')
+  assert.deepEqual(a.get().prefs, last)
+})
+
+test('a missing translation keeps the app usable without overwriting saved settings', async () => {
+  const missing = async () => {
+    throw new TypeError('offline')
+  }
+  const saved = { language: 'fa', zone: 'Asia/Tehran' }
+  const store = await restoreFolio({
+    settings: () => ({ prefs: saved, idle: 15 }),
+    now: Date.now,
+    loadLocale: missing,
+  })
+  assert.deepEqual(store.getState().prefs, { language: 'en', zone: saved.zone })
+  const a = harness({ loadLocale: missing })
+  await a.get().change(saved)
+  assert.equal(a.get().prefs.language, 'en')
+  assert.equal(a.get().error, ui.t('network'))
+  assert.deepEqual(a.local, [])
+})
+
 test('unconfirmed saves keep a retry ID and clear it on confirmation or lock', async () => {
   let count = 0
   const a = harness({

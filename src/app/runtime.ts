@@ -1,4 +1,11 @@
-import { preferences, type Preferences } from '../domain/locale.ts'
+import {
+  createLocale,
+  english,
+  preferences,
+  type Language,
+  type Messages,
+  type Preferences,
+} from '../domain/locale.ts'
 import { timeout } from '../domain/session.ts'
 import { demo } from '../demo.ts'
 import type { Entry } from '../domain/entries.ts'
@@ -7,6 +14,16 @@ import { createSheet, readSheet } from '../providers/google.ts'
 import { connectGitHub } from '../providers/github.ts'
 import { readBook, saveEntry } from '../providers/storage.ts'
 import type { Translate } from '../domain/locale.ts'
+
+const dictionaries = import.meta.glob<Messages>(['../locales/*.json', '!../locales/en.json'], {
+  import: 'default',
+})
+
+async function loadLocale(language: Language) {
+  if (language === 'en') return english
+  const messages = await dictionaries[`../locales/${language}.json`]()
+  return createLocale(language, messages)
+}
 
 function read(key: string) {
   try {
@@ -46,13 +63,15 @@ async function google(business: Entry | undefined, t: Translate, signal: AbortSi
 export function browserRuntime() {
   return {
     now: Date.now,
+    loadLocale,
     settings,
     device,
     remember: (p?: Preferences) => persist('folio:preferences', p),
     setIdle: (n: number) => persist('folio:idle', n),
     loadDemo: (today: string, reset: boolean): Entry[] =>
       reset ? demo(today) : (read('folio:practice-v2') ?? demo(today)),
-    saveDemo: (events: Entry[]) => localStorage.setItem('folio:practice-v2', JSON.stringify(events)),
+    saveDemo: (events: Entry[]) =>
+      localStorage.setItem('folio:practice-v2', JSON.stringify(events)),
     google,
     prepareGoogle,
     github: connectGitHub,

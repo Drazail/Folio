@@ -5,9 +5,9 @@ import { configured } from '../google.ts'
 export function attachBrowser(store: FolioStore) {
   const get = store.getState
   function language() {
-    const { ui, prefs } = get()
+    const { ui } = get()
     document.documentElement.lang = ui.locale
-    document.documentElement.dir = ['fa', 'ar'].includes(prefs.language) ? 'rtl' : 'ltr'
+    document.documentElement.dir = ['fa', 'ar'].includes(ui.language) ? 'rtl' : 'ltr'
     document.title = 'Folio · ' + ui.t('Bookkeeping')
   }
   language()

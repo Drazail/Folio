@@ -1,14 +1,14 @@
 import { createRoot } from 'react-dom/client'
-import '@fontsource-variable/inter'
 import './style.css'
 import './workspace.css'
 import { App } from './App'
 import { StoreContext } from './app/hooks.ts'
-import { createFolio } from './app/store.ts'
+import { restoreFolio } from './app/store.ts'
 import { browserRuntime } from './app/runtime.ts'
 import { attachBrowser } from './app/lifecycle.ts'
 
-const store = createFolio(browserRuntime())
+if (import.meta.env.MODE !== 'pages') void import('@fontsource-variable/inter/index.css')
+const store = await restoreFolio(browserRuntime())
 const detach = attachBrowser(store)
 const root = createRoot(document.getElementById('root')!)
 root.render(

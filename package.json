@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build --base=./",
+    "build:pages": "tsc --noEmit && node scripts/build-pages.mjs",
     "coverage": "node --experimental-strip-types --experimental-test-coverage --test-coverage-include=src/domain/*.ts --test-coverage-include=src/app/store.ts --test-coverage-lines=95 --test-coverage-functions=95 --test-coverage-branches=90 --test tests/*.test.mjs",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "preview": "vite preview"

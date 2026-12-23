@@ -1,5 +1,5 @@
 import { createStore } from 'zustand/vanilla'
-import { day, localize, explain, type Preferences, type Locale } from '../domain/locale.ts'
+import { day, english, explain, type Preferences, type Locale } from '../domain/locale.ts'
 import { expired, lostAccess, timeout } from '../domain/session.ts'
 import { checkWrite } from '../domain/ledger.ts'
 import type { Entry } from '../domain/entries.ts'
@@ -37,7 +37,7 @@ type Actions = {
   showMenu: (show: boolean) => void
   filter: (currency: string) => void
   setPeriod: (period: Period) => void
-  change: (p?: Preferences) => void
+  change: (p?: Preferences) => Promise<void>
   lock: (locked?: boolean) => void
   activity: (active: boolean) => void
   setIdle: (minutes: number) => void
@@ -68,8 +68,15 @@ function cleared() {
     locked: false,
   }
 }
-export function createFolio(io: Runtime) {
-  const { prefs, idle } = io.settings()
+export async function restoreFolio(io: Runtime) {
+  const settings = io.settings()
+  const ui = await io.loadLocale(settings.prefs.language).catch(() => english)
+  return createFolio(io, ui, settings)
+}
+
+export function createFolio(io: Runtime, initial: Locale, settings = io.settings()) {
+  const { idle } = settings
+  const prefs = { ...settings.prefs, language: initial.language }
   const today = (p: Preferences) => day(new Date(io.now()), p.zone)
   return createStore<Folio>()((set, get) => {
     // Every completion belongs to one request. Lock, sign-out and superseding work invalidate it.
@@ -105,7 +112,7 @@ export function createFolio(io: Runtime) {
     return {
       ...cleared(),
       prefs,
-      ui: localize(prefs.language),
+      ui: initial,
       idle,
       last: io.now(),
       today: today(prefs),
@@ -118,10 +125,23 @@ export function createFolio(io: Runtime) {
       setPeriod: (period) => set({ period }),
       fail: (error) => set({ error }),
       dismiss: () => set({ notice: '' }),
-      change: (choice) => {
+      change: async (choice) => {
         const prefs = choice ?? io.device()
+        const current = get().ui
+        set({ prefs, today: today(prefs) })
+        if (prefs.language !== current.language) {
+          try {
+            const ui = await io.loadLocale(prefs.language)
+            // A newer selection (including a time zone change) takes precedence.
+            if (get().prefs !== prefs) return
+            set({ ui })
+          } catch {
+            if (get().prefs === prefs)
+              set({ prefs: { ...prefs, language: current.language }, error: current.t('network') })
+            return
+          }
+        }
         io.remember(choice)
-        set({ prefs, ui: localize(prefs.language), today: today(prefs) })
       },
       setIdle: (value) => {
         const idle = timeout(value)
