@@ -1,0 +1,241 @@
+.welcome {
+  min-height: 100dvh;
+  background: radial-gradient(ellipse at 49% 40%, #ede9ff 0, transparent 56%), #f8f9fd;
+  padding: clamp(18px, 3vw, 42px);
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 40px;
+}
+.welcome-top {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+}
+.welcome .brand {
+  margin: 0;
+}
+.welcome-card {
+  align-self: center;
+  width: min(100%, 448px);
+  margin: 0 auto 8vh;
+  overflow: hidden;
+  border-radius: 22px;
+  box-shadow: 0 25px 62px -20px #3d348129;
+}
+.welcome-art {
+  background: linear-gradient(125deg, #8058ff, #5434d7);
+  height: 112px;
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.welcome-art > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.welcome-art > span {
+  background: #ffffff26;
+  backdrop-filter: blur(6px);
+  border: 1px solid #ffffff52;
+  color: white;
+  border-radius: 17px;
+  padding: 14px;
+  box-shadow: 0 8px 22px #33118a40;
+}
+.welcome-content {
+  padding: clamp(22px, 4vw, 36px);
+  text-align: center;
+}
+.welcome-content p {
+  margin: 9px 0 24px;
+  color: #616a82;
+}
+.welcome .choice {
+  width: 100%;
+  margin-block: 12px;
+  gap: 14px;
+  justify-content: start;
+  text-align: start;
+  min-height: 68px;
+  padding: 14px 16px;
+  line-height: 1.5;
+  font-size: 15px;
+  font-weight: 640;
+  border-radius: 13px;
+}
+.choice > svg:first-child {
+  color: var(--purple);
+}
+.choice > svg.lucide-file-spreadsheet {
+  color: #0b896c;
+}
+.choice > span {
+  flex: 1;
+}
+.choice:disabled {
+  opacity: 0.72;
+  background: #f7f8fc;
+}
+.welcome .demo-link {
+  margin-top: 14px;
+}
+.currency-picker {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.currency-toggle,
+.currency-options button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+  padding: 10px 11px;
+  border-radius: 9px;
+}
+.currency-toggle {
+  border: 1px solid #dfe2eb;
+  min-height: 41px;
+}
+.currency-options {
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 2px 8px #2323450c;
+}
+.currency-options > div {
+  max-height: min(24vh, 210px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin-top: 4px;
+}
+.currency-options span {
+  flex: 1;
+  color: #59627a;
+}
+.currency-options button {
+  font-size: 13px;
+}
+.currency-options button:hover,
+.currency-options button:focus-visible {
+  background: #f4f0ff;
+}
+.currency-options button svg {
+  color: var(--purple);
+}
+.code-filter {
+  width: auto;
+  max-width: 200px;
+  font-size: 13px;
+}
+.sync {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.sync button:last-child {
+  margin-inline-start: auto;
+}
+.totals h2 {
+  padding: 22px 24px 0;
+}
+.totals p {
+  padding-inline: 24px;
+}
+.total-scroll {
+  overflow-x: auto;
+}
+.totals table {
+  white-space: nowrap;
+}
+.totals td,
+.totals th {
+  text-align: end;
+}
+.totals td:first-child,
+.totals th:first-child {
+  text-align: start;
+}
+.amount small {
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+@media (max-width: 640px) {
+  .welcome {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .welcome-top .btn {
+    max-width: 56%;
+    white-space: normal;
+  }
+  .welcome-card {
+    margin-bottom: 4vh;
+  }
+  .welcome-art {
+    height: 86px;
+  }
+  .welcome-content h1 {
+    font-size: 23px;
+  }
+  .controls:has(.code-filter) {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .controls:has(.period) .code-filter {
+    flex: 1 0 100%;
+    max-width: none;
+  }
+  .controls:not(:has(.period)) .code-filter {
+    max-width: 48%;
+  }
+  .totals p,
+  .totals h2 {
+    padding-inline: 14px;
+  }
+  .totals td,
+  .totals th {
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 640px) {
+  .totals thead {
+    position: absolute;
+    clip-path: inset(100%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .totals :is(table, tbody) {
+    display: block;
+  }
+  .totals tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 14px;
+    gap: 12px;
+    border-top: 1px solid var(--line);
+  }
+  .totals td:first-child {
+    grid-column: 1/-1;
+  }
+  .totals tr td {
+    padding: 0;
+    border: none;
+    text-align: start;
+    white-space: normal;
+    font-size: 15px;
+    font-weight: 560;
+  }
+  .totals td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 450;
+    margin-bottom: 4px;
+  }
+}
